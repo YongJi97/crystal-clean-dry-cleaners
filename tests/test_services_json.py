@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
+import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -64,10 +66,61 @@ def test_home_from_prices_match_catalog():
         assert f'<span class="price">${amount}</span>' in card
 
 
+def test_shop_hours_are_structured_and_the_page_keeps_a_fallback():
+    hours = catalog()["shop"]["hours"]
+    assert hours["timezone"] == "America/New_York"
+    assert hours["closures"] == []
+    by_day = {day["day"]: day for day in hours["weekly"]}
+    assert set(by_day) == {"mon", "tue", "wed", "thu", "fri", "sat", "sun"}
+    for day in ("mon", "tue", "wed", "thu", "fri", "sat"):
+        assert by_day[day]["open"] == "07:30"
+        assert by_day[day]["close"] == "19:00"
+    assert by_day["sun"]["closed"] is True
+    bundled = json.loads((ROOT / "ios/CrystalClean/Resources/services.json").read_text())
+    assert bundled["shop"]["hours"] == hours
+    html = (ROOT / "index.html").read_text()
+    assert 'data-shop-hours' in html
+    assert "Monday – Saturday · 7:30&nbsp;AM – 7:00&nbsp;PM" in html
+    assert 'src="hours.js?v=1"' in html
+    assert '"opens": "07:30"' in html
+    assert '"closes": "19:00"' in html
+
+
+def test_hours_script_matches_the_open_and_closed_cases():
+    node = shutil.which("node")
+    if not node:
+        return
+    script = r"""
+const fs = require("fs");
+eval(fs.readFileSync("hours.js", "utf8"));
+const hours = {
+  timezone: "America/New_York",
+  weekly: ["mon","tue","wed","thu","fri","sat"].map((day) => ({day, open: "07:30", close: "19:00"})).concat([{day: "sun", closed: true}]),
+  closures: [{date: "2025-12-25", name: "Christmas"}]
+};
+const status = globalThis.CrystalShopHours.status;
+function at(iso) { return status(hours, new Date(iso)); }
+const open = at("2026-03-02T17:00:00Z");
+if (open.badge !== "Open now · closes 7 PM" || !open.isOpen) process.exit(1);
+const before = at("2026-03-02T12:00:00Z");
+if (before.badge !== "Closed · opens 7:30 AM" || before.isOpen) process.exit(2);
+const after = at("2026-03-03T00:00:00Z");
+if (after.badge !== "Closed · opens Tue 7:30 AM") process.exit(3);
+const sunday = at("2026-03-01T17:00:00Z");
+if (sunday.badge !== "Closed · opens Mon 7:30 AM") process.exit(4);
+const holiday = at("2025-12-25T17:00:00Z");
+if (holiday.isOpen || holiday.badge !== "Closed · opens Fri 7:30 AM") process.exit(5);
+if (holiday.closureNotice !== "Closed Thu, Dec 25 for Christmas") process.exit(6);
+const later = status(Object.assign({}, hours, {closures: [{date: "2026-03-03", name: "Inventory"}]}), new Date("2026-03-02T17:00:00Z"));
+if (!later.isOpen || later.closureNotice !== "Closed Tue, Mar 3 for Inventory") process.exit(7);
+"""
+    subprocess.run([node, "-e", script], cwd=ROOT, check=True)
+
+
 def test_pages_load_the_catalog_script():
     for name in ("index.html", "produk.html"):
         html = (ROOT / name).read_text()
-        assert 'src="services.js?v=1"' in html
+        assert 'src="services.js?v=2"' in html
     nginx = (ROOT / "nginx.conf").read_text()
     assert "location = /data/services.json" in nginx
     assert "application/json" in nginx

@@ -1276,6 +1276,46 @@ ul {
     color: var(--ink);
 }
 
+.location-card [data-shop-hours] .v {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.35rem;
+}
+
+.hours-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.2rem 0.7rem;
+    border-radius: 999px;
+    font-size: 0.92rem;
+}
+
+.hours-badge[hidden],
+.hours-closure[hidden] {
+    display: none !important;
+}
+
+.hours-badge.is-open { background: #e7f6ee; color: #1b7f4a; }
+.hours-badge.is-closed { background: #fdecec; color: #9b2c2c; }
+.hours-badge::before {
+    content: "";
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.hours-closure {
+    margin: 0.7rem 0 0;
+    padding: 0.65rem 0.8rem;
+    border-radius: 12px;
+    background: #fff4df;
+    color: #8a5a10;
+    font-weight: 650;
+}
+
 /* --------------------------------------------------------------- Footer */
 .site-footer {
     background: var(--ink);

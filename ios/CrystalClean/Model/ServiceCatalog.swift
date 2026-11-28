@@ -11,7 +11,7 @@ struct ShopInfo: Codable, Equatable {
     var phone: String?
     var phoneDisplay: String?
     var address: String?
-    var hours: String?
+    var hours: ShopHours?
     var latitude: Double?
     var longitude: Double?
 

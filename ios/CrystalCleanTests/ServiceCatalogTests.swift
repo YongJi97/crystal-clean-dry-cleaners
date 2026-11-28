@@ -50,7 +50,9 @@ final class ServiceCatalogTests: XCTestCase {
         XCTAssertEqual(shop.phone, "6463386883")
         XCTAssertEqual(shop.phoneDisplay, "646-338-6883")
         XCTAssertEqual(shop.address, "400 E 87th Street, New York, NY 10128")
-        XCTAssertEqual(shop.hours, "Mon–Sat · 7:30 AM – 7:00 PM")
+        XCTAssertEqual(shop.hours?.timezone, "America/New_York")
+        XCTAssertEqual(shop.hours?.closures.count, 0)
+        XCTAssertEqual(shop.hours?.weekly.first { $0.day == "mon" }?.open, "07:30")
         XCTAssertEqual(shop.latitude, 40.7777)
         XCTAssertEqual(shop.longitude, -73.9528)
         XCTAssertEqual(

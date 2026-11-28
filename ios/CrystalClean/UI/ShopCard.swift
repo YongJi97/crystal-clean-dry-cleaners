@@ -5,6 +5,8 @@ import UIKit
 struct ShopCard: View {
     var shop: ShopInfo
     @State private var showMapChooser = false
+    @State private var now = Date()
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -18,10 +20,8 @@ struct ShopCard: View {
                 Text(shop.name ?? "Crystal Clean Dry Cleaners")
                     .font(.headline)
             }
-            if let hours = trimmed(shop.hours) {
-                Label(hours, systemImage: "clock")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+            if let hours = shop.hours {
+                ShopHoursBlock(snapshot: ShopHoursLogic.snapshot(hours, at: now))
             }
             if let address = trimmed(shop.address) {
                 Label(address, systemImage: "mappin.and.ellipse")
@@ -56,11 +56,54 @@ struct ShopCard: View {
             Button("Google Maps") { ShopMaps.openGoogle(shop) }
             Button("Cancel", role: .cancel) {}
         }
+        .onAppear { now = Date() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { now = Date() }
+        }
     }
 
     private func trimmed(_ value: String?) -> String? {
         let text = value?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         return text.isEmpty ? nil : text
+    }
+}
+
+struct ShopHoursBlock: View {
+    var snapshot: ShopHoursSnapshot
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(snapshot.badge)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(snapshot.isOpen ? Color(red: 0.11, green: 0.50, blue: 0.29) : Color(red: 0.61, green: 0.17, blue: 0.17))
+                .padding(.horizontal, 10)
+                .padding(.vertical, 4)
+                .background(
+                    snapshot.isOpen
+                        ? Color(red: 0.91, green: 0.96, blue: 0.93)
+                        : Color(red: 0.99, green: 0.93, blue: 0.93),
+                    in: Capsule()
+                )
+            if let notice = snapshot.closureNotice {
+                Text(notice)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color(red: 0.54, green: 0.35, blue: 0.06))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(10)
+                    .background(Color(red: 1, green: 0.96, blue: 0.87), in: RoundedRectangle(cornerRadius: 10))
+            }
+            VStack(spacing: 0) {
+                ForEach(snapshot.lines) { line in
+                    HStack {
+                        Text(line.name).fontWeight(.semibold)
+                        Spacer()
+                        Text(line.hours).foregroundStyle(.secondary)
+                    }
+                    .font(.subheadline)
+                    .padding(.vertical, 6)
+                }
+            }
+        }
     }
 }
 
