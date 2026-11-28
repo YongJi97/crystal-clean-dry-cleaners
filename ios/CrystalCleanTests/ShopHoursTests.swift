@@ -57,11 +57,12 @@ final class ShopHoursTests: XCTestCase {
         XCTAssertEqual(hours.weekly.last?.closed, true)
 
         let bundled = try bundledShop()
-        XCTAssertEqual(bundled.hours?.timezone, "America/New_York")
-        XCTAssertEqual(bundled.hours?.closures.count, 0)
-        XCTAssertEqual(bundled.hours?.weekly.count, 7)
-        XCTAssertEqual(bundled.hours?.weekly.first { $0.day == "sat" }?.close, "19:00")
-        XCTAssertEqual(bundled.hours?.weekly.first { $0.day == "sun" }?.closed, true)
+        XCTAssertEqual(bundled.hours, "Mon–Sat · 7:30 AM – 7:00 PM")
+        XCTAssertEqual(bundled.schedule?.timezone, "America/New_York")
+        XCTAssertEqual(bundled.schedule?.closures.count, 0)
+        XCTAssertEqual(bundled.schedule?.weekly.count, 7)
+        XCTAssertEqual(bundled.schedule?.weekly.first { $0.day == "sat" }?.close, "19:00")
+        XCTAssertEqual(bundled.schedule?.weekly.first { $0.day == "sun" }?.closed, true)
     }
 
     private func bundledShop() throws -> ShopInfo {

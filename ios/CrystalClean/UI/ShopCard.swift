@@ -20,8 +20,12 @@ struct ShopCard: View {
                 Text(shop.name ?? "Crystal Clean Dry Cleaners")
                     .font(.headline)
             }
-            if let hours = shop.hours {
-                ShopHoursBlock(snapshot: ShopHoursLogic.snapshot(hours, at: now))
+            if let schedule = shop.schedule {
+                ShopHoursBlock(snapshot: ShopHoursLogic.snapshot(schedule, at: now))
+            } else if let hours = trimmed(shop.hours) {
+                Label(hours, systemImage: "clock")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
             }
             if let address = trimmed(shop.address) {
                 Label(address, systemImage: "mappin.and.ellipse")

@@ -113,7 +113,7 @@
         })
         .then(function (data) {
             (data.categories || []).forEach(renderCategory);
-            renderShopHours(data.shop && data.shop.hours);
+            renderShopHours(data.shop && data.shop.schedule);
         })
         .catch(function () {
             /* Keep the hardcoded HTML. */

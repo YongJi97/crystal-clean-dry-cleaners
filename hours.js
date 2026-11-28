@@ -1,4 +1,4 @@
-/* Open/closed state for shop.hours. The page keeps its static weekly text if this does not run. */
+/* Open/closed state for shop.schedule. The page keeps its static weekly text if this does not run. */
 (function (root) {
     var DAY_KEYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
     var SHORT = { sun: "Sun", mon: "Mon", tue: "Tue", wed: "Wed", thu: "Thu", fri: "Fri", sat: "Sat" };

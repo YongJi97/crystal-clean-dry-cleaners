@@ -50,15 +50,27 @@ final class ServiceCatalogTests: XCTestCase {
         XCTAssertEqual(shop.phone, "6463386883")
         XCTAssertEqual(shop.phoneDisplay, "646-338-6883")
         XCTAssertEqual(shop.address, "400 E 87th Street, New York, NY 10128")
-        XCTAssertEqual(shop.hours?.timezone, "America/New_York")
-        XCTAssertEqual(shop.hours?.closures.count, 0)
-        XCTAssertEqual(shop.hours?.weekly.first { $0.day == "mon" }?.open, "07:30")
+        XCTAssertEqual(shop.hours, "Mon–Sat · 7:30 AM – 7:00 PM")
+        XCTAssertEqual(shop.schedule?.timezone, "America/New_York")
+        XCTAssertEqual(shop.schedule?.closures.count, 0)
+        XCTAssertEqual(shop.schedule?.weekly.first { $0.day == "mon" }?.open, "07:30")
         XCTAssertEqual(shop.latitude, 40.7777)
         XCTAssertEqual(shop.longitude, -73.9528)
         XCTAssertEqual(
             shirts.items.first { $0.name == "Hanger" }?.notes,
             "Returned on a hanger instead of folded."
         )
+    }
+
+    func testOldCatalogWithoutScheduleStillDecodes() throws {
+        let json = """
+        {"currency":"USD","categories":[],"shop":{"name":"Crystal Clean","hours":"Mon–Sat · 7:30 AM – 7:00 PM","phone":"6463386883"}}
+        """
+        let catalog = try JSONDecoder().decode(ServiceCatalog.self, from: Data(json.utf8))
+        let shop = try XCTUnwrap(catalog.shop)
+        XCTAssertEqual(shop.hours, "Mon–Sat · 7:30 AM – 7:00 PM")
+        XCTAssertNil(shop.schedule)
+        XCTAssertEqual(catalog.categories.count, 0)
     }
 
     func testCatalogWithoutShopStillDecodes() throws {

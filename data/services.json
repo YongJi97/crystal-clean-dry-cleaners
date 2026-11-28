@@ -183,7 +183,8 @@
     "phone": "6463386883",
     "phoneDisplay": "646-338-6883",
     "address": "400 E 87th Street, New York, NY 10128",
-    "hours": {
+    "hours": "Mon–Sat · 7:30 AM – 7:00 PM",
+    "schedule": {
       "timezone": "America/New_York",
       "weekly": [
         { "day": "mon", "open": "07:30", "close": "19:00" },

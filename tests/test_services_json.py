@@ -66,22 +66,27 @@ def test_home_from_prices_match_catalog():
         assert f'<span class="price">${amount}</span>' in card
 
 
-def test_shop_hours_are_structured_and_the_page_keeps_a_fallback():
-    hours = catalog()["shop"]["hours"]
-    assert hours["timezone"] == "America/New_York"
-    assert hours["closures"] == []
-    by_day = {day["day"]: day for day in hours["weekly"]}
+def test_shop_hours_string_stays_and_schedule_is_structured():
+    shop = catalog()["shop"]
+    assert shop["hours"] == "Mon\u2013Sat \u00b7 7:30 AM \u2013 7:00 PM"
+    assert isinstance(shop["hours"], str)
+    schedule = shop["schedule"]
+    assert schedule["timezone"] == "America/New_York"
+    assert schedule["closures"] == []
+    by_day = {day["day"]: day for day in schedule["weekly"]}
     assert set(by_day) == {"mon", "tue", "wed", "thu", "fri", "sat", "sun"}
     for day in ("mon", "tue", "wed", "thu", "fri", "sat"):
         assert by_day[day]["open"] == "07:30"
         assert by_day[day]["close"] == "19:00"
     assert by_day["sun"]["closed"] is True
     bundled = json.loads((ROOT / "ios/CrystalClean/Resources/services.json").read_text())
-    assert bundled["shop"]["hours"] == hours
+    assert bundled["shop"]["hours"] == shop["hours"]
+    assert bundled["shop"]["schedule"] == schedule
     html = (ROOT / "index.html").read_text()
     assert 'data-shop-hours' in html
     assert "Monday – Saturday · 7:30&nbsp;AM – 7:00&nbsp;PM" in html
     assert 'src="hours.js?v=1"' in html
+    assert "data.shop.schedule" in (ROOT / "services.js").read_text()
     assert '"opens": "07:30"' in html
     assert '"closes": "19:00"' in html
 
@@ -120,7 +125,7 @@ if (!later.isOpen || later.closureNotice !== "Closed Tue, Mar 3 for Inventory") 
 def test_pages_load_the_catalog_script():
     for name in ("index.html", "produk.html"):
         html = (ROOT / name).read_text()
-        assert 'src="services.js?v=2"' in html
+        assert 'src="services.js?v=3"' in html
     nginx = (ROOT / "nginx.conf").read_text()
     assert "location = /data/services.json" in nginx
     assert "application/json" in nginx
