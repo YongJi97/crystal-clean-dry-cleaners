@@ -88,6 +88,24 @@
         });
     }
 
+    function renderShopHours(hours) {
+        var slot = document.querySelector("[data-shop-hours]");
+        if (!slot || !hours || !window.CrystalShopHours) return;
+        var state = window.CrystalShopHours.status(hours, new Date());
+        var badge = slot.querySelector(".hours-badge");
+        if (badge) {
+            badge.hidden = false;
+            badge.textContent = state.badge;
+            badge.classList.toggle("is-open", state.isOpen);
+            badge.classList.toggle("is-closed", !state.isOpen);
+        }
+        var note = slot.querySelector(".hours-closure");
+        if (note) {
+            note.hidden = !state.closureNotice;
+            note.textContent = state.closureNotice || "";
+        }
+    }
+
     fetch("/data/services.json", { headers: { Accept: "application/json" } })
         .then(function (response) {
             if (!response.ok) throw new Error("services.json " + response.status);
@@ -95,6 +113,7 @@
         })
         .then(function (data) {
             (data.categories || []).forEach(renderCategory);
+            renderShopHours(data.shop && data.shop.schedule);
         })
         .catch(function () {
             /* Keep the hardcoded HTML. */

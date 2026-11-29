@@ -97,6 +97,11 @@ final class AppModel {
         selectedTab = .pickup
     }
 
+    func showMyRequests() {
+        selectedTab = .requests
+        showConfirmation = false
+    }
+
     func saveProfile() {
         profileStore.save(profile)
     }

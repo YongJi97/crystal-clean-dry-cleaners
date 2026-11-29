@@ -84,7 +84,12 @@ struct RequestPickupView: View {
             }
             .navigationTitle("Request Pickup")
             .navigationDestination(isPresented: $model.showConfirmation) {
-                ConfirmationView(referenceID: model.lastReferenceID, shop: model.catalog.shop)
+                ConfirmationView(
+                    request: model.history.first { $0.id == model.lastReferenceID },
+                    referenceID: model.lastReferenceID,
+                    shop: model.catalog.shop,
+                    onViewRequests: { model.showMyRequests() }
+                )
             }
             .onAppear {
                 model.preparePickupForm()
@@ -215,36 +220,85 @@ struct AddressLine2Field: View {
 }
 
 struct ConfirmationView: View {
+    var request: StoredRequest?
     var referenceID: String
     var shop: ShopInfo?
+    var onViewRequests: () -> Void
     @ScaledMetric(relativeTo: .largeTitle) private var markSize: CGFloat = 56
 
     var body: some View {
-        VStack(spacing: 16) {
-            Image("Logo")
-                .resizable()
-                .interpolation(.high)
-                .frame(width: markSize, height: markSize)
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .accessibilityLabel("Crystal Clean")
-            Text(ConfirmationCopy.title(for: referenceID))
-                .font(.title2.bold())
-                .multilineTextAlignment(.center)
-            Text("We’ll confirm your pickup.")
-                .multilineTextAlignment(.center)
-                .foregroundStyle(.secondary)
-            if let label = ConfirmationCopy.referenceLabel(for: referenceID) {
-                Text(label)
-                    .font(.body.monospaced())
-                    .textSelection(.enabled)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 8)
-                    .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 10))
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                VStack(spacing: 8) {
+                    Image("Logo")
+                        .resizable()
+                        .interpolation(.high)
+                        .frame(width: markSize, height: markSize)
+                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        .accessibilityLabel("Crystal Clean")
+                    Text(ConfirmationCopy.title(for: referenceID))
+                        .font(.title2.bold())
+                        .multilineTextAlignment(.center)
+                    Text("We’ll confirm your pickup.")
+                        .multilineTextAlignment(.center)
+                        .foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity)
+                VStack(spacing: 0) {
+                    detailRow("When", request?.when)
+                    detailRow("Pickup address", addressText)
+                    detailRow("Name", request?.name)
+                    detailRow("Phone", request?.phone)
+                    detailRow("Notes", request?.notes)
+                    if let label = ConfirmationCopy.referenceLabel(for: referenceID) {
+                        detailRow("Reference", label)
+                    }
+                }
+                .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
+                Button(action: onViewRequests) {
+                    HStack {
+                        Text("View in My Requests")
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .font(.footnote.weight(.semibold))
+                    }
+                    .padding(14)
+                    .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
+                }
+                .buttonStyle(.borderless)
+                .foregroundStyle(Color("Brand"))
+                CallShopLink(shop: shop)
+                    .frame(maxWidth: .infinity)
             }
-            CallShopLink(shop: shop)
+            .padding()
         }
-        .padding()
         .navigationTitle("Confirmation")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private var addressText: String? {
+        guard let request else { return nil }
+        let parts = [request.address, request.addressLine2]
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        return parts.isEmpty ? nil : parts.joined(separator: ", ")
+    }
+
+    @ViewBuilder
+    private func detailRow(_ title: String, _ value: String?) -> some View {
+        let trimmed = value?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if !trimmed.isEmpty {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Text(trimmed)
+                    .font(title == "Reference" ? .body.monospaced() : .body)
+                    .textSelection(.enabled)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+        }
     }
 }
